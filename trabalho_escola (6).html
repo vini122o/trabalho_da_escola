@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terra em Transição - Projeto Integrador 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<style>
+    :root {
+        --bg: #050a0d;
+        --card: #0f1619;
+        --text: #ffffff;
+        --gray: #a0aab5;
+        --green: #2ecc71;
+        --blue: #3498db;
+        --orange: #e67e22;
+        --red: #e74c3c;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+    body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+    /* BARRA DE ROLAGEM */
+    html { scrollbar-color: var(--green) var(--bg); scrollbar-width: thin; }
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #1a252a; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--green); }
+    h1, h2, h3, h4 { font-family: 'Playfair Display', serif; }
+
+    /* NAVBAR */
+    nav {
+        position: fixed; top: 0; width: 100%; padding: 15px 50px;
+        display: flex; justify-content: space-between; align-items: center;
+        z-index: 1000; transition: 0.4s; background: rgba(5,10,13,0.85);
+        backdrop-filter: blur(10px); border-bottom: 1px solid #1a252a;
+    }
+    .logo { color: var(--green); font-size: 24px; font-weight: 800; text-decoration: none; display: flex; align-items: center; gap: 15px; }
+    #nav-earth-icon { width: 30px; height: 30px; cursor: pointer; }
+    .nav-links { display: flex; gap: 22px; list-style: none; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .nav-links a { color: var(--text); text-decoration: none; font-weight: 600; font-size: 14px; transition: 0.3s; text-transform: uppercase; }
+    .nav-links a:hover { color: var(--orange); }
+    .btn { padding: 12px 30px; background: var(--orange); color: white; border: none; border-radius: 30px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; transition: 0.3s; font-size: 14px; font-family: 'Montserrat', sans-serif; }
+    .btn:hover { background: var(--green); transform: translateY(-5px); box-shadow: 0 10px 30px rgba(46, 204, 113, 0.3); }
+
+    /* HERO */
+    .hero {
+        height: 100vh; display: flex; align-items: center; justify-content: center;
+        text-align: center; position: relative; background: radial-gradient(circle at center, #0a1f2a 0%, #050a0d 100%);
+        overflow: hidden;
+    }
+    #earth-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+    .hero-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, transparent 30%, rgba(5,10,13,0.85) 80%); z-index: 2; pointer-events: none; }
+    .hero-content { position: relative; z-index: 10; max-width: 1000px; padding: 0 20px; }
+    
+    .hero h1 {
+        font-size: 68px; margin-bottom: 20px; line-height: 1.1;
+        color: #fff;
+        text-shadow: 1px 1px 0 #2ecc71, 2px 2px 0 #2ecc71, 3px 3px 0 #25a85f, 4px 4px 0 #1f8a4d, 5px 5px 0 #1976D2, 6px 6px 10px rgba(0,0,0,0.9);
+        transform: perspective(800px) rotateX(5deg);
+    }
+    .hero p { font-size: 20px; margin-bottom: 40px; color: #ccc; font-weight: 300; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+    .btn-hero { padding: 18px 50px; font-size: 18px; background: var(--orange); color: white; border: none; border-radius: 30px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: 0.3s; font-family: 'Montserrat', sans-serif; text-decoration: none; }
+    .btn-hero:hover { background: var(--green); transform: translateY(-5px); box-shadow: 0 10px 30px rgba(46, 204, 113, 0.3); }
+
+    /* ÁREA DE SLIDES COM TABS */
+    .slides-section { padding: 100px 20px; background: #080d10; }
+    .section-title { text-align: center; font-size: 48px; margin-bottom: 40px; color: var(--text); position: relative; padding-bottom: 22px; }
+    .section-title span { color: var(--orange); }
+    .section-title::after {
+        content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+        width: 0; height: 3px; border-radius: 3px;
+        background: linear-gradient(90deg, var(--blue), var(--green), var(--orange));
+        transition: width 1.1s cubic-bezier(0.4,0,0.2,1);
+    }
+    .reveal.active .section-title::after,
+    .section-title.grow::after { width: 90px; }
+    
+    .tabs-container { display: flex; justify-content: center; gap: 20px; margin-bottom: 50px; flex-wrap: wrap; }
+    .tab-btn { padding: 12px 35px; background: transparent; color: var(--gray); border: 2px solid #1a252a; border-radius: 30px; font-weight: 700; cursor: pointer; transition: 0.3s; font-family: 'Montserrat', sans-serif; font-size: 15px; text-transform: uppercase; }
+    .tab-btn.active, .tab-btn:hover { background: var(--orange); color: white; border-color: var(--orange); }
+    
+    .tab-content { display: none; animation: fadeIn 0.5s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .slide-preview-area {
+        max-width: 1000px; margin: 0 auto; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 4px solid #1a252a; background: #000;
+        position: relative; background-size: cover; background-position: center;
+    }
+    .slide-preview-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 20px; }
+    .slide-preview-overlay h3 { color: white; font-size: 32px; margin-bottom: 10px; }
+    .slide-preview-overlay p { color: #ccc; max-width: 600px; margin-bottom: 20px; }
+
+    .canva-redirect-area {
+        max-width: 1000px; margin: 0 auto; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 4px solid #1a252a; 
+        background-image: linear-gradient(rgba(5,10,13,0.85), rgba(5,10,13,0.95)), url('https://science.nasa.gov/wp-content/uploads/2024/02/climate-evidence-image.jpg?w=1000');
+        background-size: cover; background-position: center;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px;
+    }
+    .canva-redirect-area h3 { color: white; font-size: 32px; margin-bottom: 15px; }
+    .canva-redirect-area p { color: var(--gray); max-width: 500px; margin-bottom: 30px; font-size: 16px; }
+
+    /* MODAL DE APRESENTAÇÃO (SITE) COM ANIMAÇÃO SUAVE E SEM BARRINHA */
+    #slide-modal {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: #000; z-index: 5000; display: none;
+        align-items: center; justify-content: center;
+    }
+    #slide-modal.active { display: flex; }
+    .modal-content {
+        position: relative; width: 90%; max-width: 1400px; height: 80vh;
+        border-radius: 12px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.8);
+    }
+    
+    /* CORREÇÃO DEFINITIVA DO LAYOUT DO SLIDE */
+    .modal-slide { 
+        display: flex; /* MANTÉM O FLEX SEMPRE ATIVO PARA NÃO BUGAR */
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+        flex-direction: row; opacity: 0; transform: scale(1.05); 
+        transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1); 
+        pointer-events: none; z-index: 1;
+    }
+    .modal-slide.active { opacity: 1; transform: scale(1); pointer-events: auto; z-index: 2; }
+    
+    .slide-text-panel { width: 50%; height: 100%; background: #0a1015; padding: 40px 50px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; } /* overflow: hidden TIRA A BARRINHA */
+    .slide-img-panel { width: 50%; height: 100%; background-size: cover; background-position: center; background-color: #222; }
+    .modal-tag { padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 800; text-transform: uppercase; display: inline-block; margin-bottom: 20px; color: white; font-family: 'Montserrat', sans-serif; width: fit-content; }
+    .slide-text-panel h3 { font-size: 32px; margin-bottom: 20px; color: white; line-height: 1.2; }
+    .slide-text-panel p { font-size: 15px; line-height: 1.6; color: #d0d0d0; margin-bottom: 15px; text-align: justify; }
+
+    .close-modal { position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; font-size: 18px; z-index: 20; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+    .close-modal:hover { background: var(--red); border-color: var(--red); }
+    
+    .modal-nav-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.3); color: white; width: 55px; height: 55px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 20; transition: 0.3s; }
+    .modal-nav-btn:hover { background: var(--orange); border-color: var(--orange); }
+    .prev-slide { left: 20px; } .next-slide { right: 20px; }
+    .modal-dots { position: absolute; bottom: -50px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 20; }
+    .modal-dot { width: 12px; height: 12px; background: rgba(255,255,255,0.3); border-radius: 50%; cursor: pointer; transition: 0.3s; }
+    .modal-dot.active { background: var(--orange); width: 35px; border-radius: 6px; }
+
+    /* SEÇÕES GERAIS */
+    .section { padding: 100px 20px; max-width: 1200px; margin: auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+    .card { background: var(--card); padding: 40px; border-radius: 20px; text-align: center; transition: 0.4s; border: 1px solid #1a252a; }
+    .card:hover { transform: translateY(-10px); border-color: var(--green); box-shadow: 0 20px 40px rgba(0,0,0,0.5); background: #141c20; }
+    .card i { font-size: 48px; margin-bottom: 20px; }
+    .card h3 { font-size: 24px; margin-bottom: 15px; color: white; }
+    .card p { color: var(--gray); line-height: 1.6; font-size: 15px; }
+
+    .bg-card { background: #080d10; }
+    .chart-box { background: var(--card); padding: 30px; border-radius: 20px; height: 450px; border: 1px solid #1a252a; }
+
+    /* STATS / NÚMEROS */
+    .stats-box { text-align: center; }
+    .stats-number { font-size: 64px; font-weight: 800; color: var(--orange); font-family: 'Playfair Display', serif; }
+
+    /* TIMELINE */
+    .timeline { position: relative; max-width: 800px; margin: auto; padding-left: 30px; border-left: 3px solid var(--blue); }
+    .timeline-item { position: relative; margin-bottom: 40px; padding-left: 30px; }
+    .timeline-item::before { content: ''; position: absolute; left: -12px; top: 0; width: 20px; height: 20px; background: var(--orange); border-radius: 50%; border: 4px solid var(--bg); }
+    .timeline-item h3 { color: var(--green); margin-bottom: 5px; font-size: 22px; }
+    .timeline-item .year { color: var(--orange); font-weight: 800; font-family: 'Montserrat', sans-serif; font-size: 14px; display: block; margin-bottom: 5px; }
+    .timeline-item p { color: var(--gray); }
+
+    /* QUIZ */
+    .quiz-box { max-width: 700px; margin: auto; background: var(--card); padding: 50px; border-radius: 20px; text-align: center; border: 1px solid #1a252a; }
+    .quiz-option { display: block; width: 100%; padding: 15px; margin: 10px 0; background: #1a252a; border: 2px solid transparent; color: white; border-radius: 10px; cursor: pointer; font-size: 16px; transition: 0.3s; font-family: 'Montserrat', sans-serif; }
+    .quiz-option:hover { border-color: var(--blue); background: #243239; }
+    .correct { background: var(--green) !important; border-color: var(--green) !important; }
+    .wrong { background: var(--red) !important; border-color: var(--red) !important; }
+
+    /* BACK TO TOP */
+    #back-top { position: fixed; bottom: 30px; right: 30px; width: 50px; height: 50px; background: var(--green); color: white; border: none; border-radius: 50%; cursor: pointer; font-size: 20px; z-index: 999; opacity: 0; pointer-events: none; transition: 0.3s; }
+    #back-top.show { opacity: 1; pointer-events: auto; }
+
+    /* RODAPÉ */
+    footer { background: #030608; padding: 60px 20px; text-align: center; border-top: 1px solid #1a252a; }
+    footer p { margin: 5px 0; color: #8899a6; font-size: 14px; }
+    footer h3 { color: var(--green); margin-bottom: 20px; font-size: 28px; }
+
+    .reveal { opacity: 0; transform: translateY(40px); transition: all 1s ease; }
+    .reveal.active { opacity: 1; transform: translateY(0); }
+
+    /* CUE DE SCROLL NO HERO */
+    .scroll-cue {
+        position: absolute; bottom: 35px; left: 50%; transform: translateX(-50%);
+        z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 8px;
+        color: var(--gray); font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+        animation: bobCue 2.2s ease-in-out infinite;
+    }
+    .scroll-cue i { font-size: 16px; color: var(--green); }
+    @keyframes bobCue { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(10px); } }
+
+    /* BLOBS DE FUNDO DECORATIVOS (removido a pedido do usuário) */
+
+    /* VOCÊ SABIA? / CURIOSIDADES */
+    .curiosity-card {
+        background: linear-gradient(160deg, #0f1619 0%, #0a1215 100%); border: 1px solid #1a252a; border-radius: 20px;
+        padding: 35px; position: relative; overflow: hidden; transition: 0.4s;
+    }
+    .curiosity-card:hover { border-color: var(--green); transform: translateY(-8px); box-shadow: 0 20px 45px rgba(46,204,113,0.15); }
+    .curiosity-card .quote-mark { position: absolute; top: -10px; right: 10px; font-size: 90px; color: rgba(255,255,255,0.03); font-family: 'Playfair Display', serif; }
+    .curiosity-card .fact-number { font-family: 'Playfair Display', serif; font-size: 15px; color: var(--orange); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; display: block; }
+    .curiosity-card p { color: #d0d0d0; line-height: 1.7; font-size: 16px; }
+
+    /* COMPARADOR ANTES / DEPOIS */
+    .compare-wrap { max-width: 900px; margin: 0 auto; }
+    .compare-slider { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 4px solid #1a252a; cursor: ew-resize; user-select: none; }
+    .compare-slider img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+    .compare-after { clip-path: inset(0 0 0 50%); }
+    .compare-handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; background: var(--text); transform: translateX(-50%); z-index: 5; box-shadow: 0 0 15px rgba(0,0,0,0.6); }
+    .compare-handle::after {
+        content: '\f0ec'; font-family: 'Font Awesome 6 Free'; font-weight: 900; color: var(--bg);
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+        width: 46px; height: 46px; background: var(--text); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .compare-label { position: absolute; top: 15px; padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 800; text-transform: uppercase; color: white; z-index: 4; }
+    .compare-label.before { left: 15px; background: rgba(52,152,219,0.85); }
+    .compare-label.after { right: 15px; background: rgba(231,76,60,0.85); }
+    .compare-caption { text-align: center; color: var(--gray); margin-top: 20px; font-size: 14px; }
+    .compare-caption strong { color: var(--text); }
+
+    /* MINI-JOGO: SALVE O PLANETA */
+    .game-wrap { max-width: 700px; margin: 0 auto; }
+    .game-stats { display: flex; justify-content: space-between; margin-bottom: 15px; color: white; font-weight: 700; font-size: 16px; }
+    .game-stats strong { color: var(--green); font-size: 20px; }
+    .game-area {
+        position: relative; height: 420px; overflow: hidden; border-radius: 16px;
+        background: radial-gradient(circle at 50% 100%, #0a1f2a 0%, #050a0d 100%);
+        border: 4px solid #1a252a; box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    }
+    .game-item { position: absolute; top: -50px; font-size: 34px; cursor: pointer; user-select: none; transition: transform 0.15s; line-height: 1; }
+    .game-item:hover { transform: scale(1.25) rotate(-8deg); }
+    .game-overlay {
+        position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+        background: rgba(5,10,13,0.75); text-align: center; padding: 20px;
+    }
+    .game-overlay h3 { color: var(--green); font-size: 26px; margin-bottom: 12px; }
+    .game-overlay p { color: white; font-size: 18px; margin-bottom: 20px; }
+    @keyframes fallDown { from { top: -50px; } to { top: 400px; } }
+
+    /* BARRA DE PROGRESSO DO QUIZ */
+    .quiz-progress-wrap { max-width: 700px; margin: 0 auto 15px; background: #1a252a; border-radius: 20px; height: 8px; overflow: hidden; }
+    .quiz-progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--green)); transition: width 0.4s ease; }
+    .quiz-step-label { text-align: center; color: var(--gray); font-size: 13px; margin-bottom: 25px; letter-spacing: 1px; text-transform: uppercase; }
+
+    /* GLOSSÁRIO E FAQ (ACCORDION) */
+    .accordion-wrap { max-width: 800px; margin: 0 auto; }
+    .accordion-item { background: var(--card); border: 1px solid #1a252a; border-radius: 14px; margin-bottom: 15px; overflow: hidden; }
+    .accordion-item summary {
+        padding: 22px 28px; cursor: pointer; font-weight: 700; color: white; font-size: 16px;
+        list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 15px;
+    }
+    .accordion-item summary::-webkit-details-marker { display: none; }
+    .accordion-item summary::after { content: '\f078'; font-family: 'Font Awesome 6 Free'; font-weight: 900; color: var(--orange); transition: 0.3s; flex-shrink: 0; }
+    .accordion-item[open] summary::after { transform: rotate(180deg); }
+    .accordion-item[open] summary { border-bottom: 1px solid #1a252a; }
+    .accordion-item p { padding: 5px 28px 24px; color: var(--gray); line-height: 1.7; font-size: 15px; }
+    .accordion-item .term-tag { color: var(--green); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 6px; }
+
+    @media (max-width: 768px) {
+        .nav-links { display: none; }
+        nav { padding: 15px 20px; }
+        .hero h1 { font-size: 36px; }
+        .modal-content { flex-direction: column; height: 90vh; width: 95%; }
+        .modal-slide { flex-direction: column; }
+        .slide-text-panel { width: 100%; height: 60%; padding: 20px; overflow-y: auto; }
+        .slide-img-panel { width: 100%; height: 40%; }
+        .slide-text-panel h3 { font-size: 22px; }
+        .slide-text-panel p { font-size: 13px; }
+        .section-title { font-size: 32px; }
+        .tab-btn { padding: 10px 20px; font-size: 12px; }
+        .grid-2 { grid-template-columns: 1fr; }
+    }
+</style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav>
+        <a href="#" class="logo">
+            <div id="nav-earth-icon"></div>
+            TERRA VIVA
+        </a>
+        <ul class="nav-links">
+            <li><a href="#slides">Slides</a></li>
+            <li><a href="#o-que-e">O que é</a></li>
+            <li><a href="#causas">Causas</a></li>
+            <li><a href="#impactos">Impactos</a></li>
+            <li><a href="#curiosidades">Curiosidades</a></li>
+            <li><a href="#numeros">Números</a></li>
+            <li><a href="#acordos">Acordos</a></li>
+            <li><a href="#glossario">Glossário</a></li>
+            <li><a href="#jogo">Jogo</a></li>
+            <li><a href="#quiz">Quiz</a></li>
+            <li><a href="#fontes">Fontes</a></li>
+        </ul>
+    </nav>
+
+    <!-- HERO -->
+    <header class="hero">
+        <div id="earth-canvas"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1>Como a Mudança Climática Afeta a Vida na Terra</h1>
+            <p>Um Projeto Integrador educacional para compreender os impactos, as causas e a urgência de proteger o nosso planeta.</p>
+            <a href="#slides" class="btn-hero"><i class="fas fa-play"></i> Ver Apresentação</a>
+        </div>
+        <div class="scroll-cue">
+            <span>Role para explorar</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+    </header>
+
+    <!-- ÁREA DE SLIDES COM TABS -->
+    <section id="slides" class="slides-section">
+        <h2 class="section-title">Apresentação dos <span>Slides</span></h2>
+        
+        <div class="tabs-container">
+            <button class="tab-btn active" onclick="switchTab(event, 'site')">Slides do Site</button>
+            <button class="tab-btn" onclick="switchTab(event, 'canva')">Slides do Canva</button>
+        </div>
+
+        <div id="tab-site" class="tab-content active">
+            <div class="slide-preview-area" style="background-image: url('https://science.nasa.gov/wp-content/uploads/2024/06/eo-pe-iss062e117852.webp');">
+                <div class="slide-preview-overlay">
+                    <h3>Apresentação Interativa do Projeto</h3>
+                    <p>Clique no botão abaixo para abrir a apresentação completa em tela cheia, criada exclusivamente para este site.</p>
+                    <button class="btn-hero" onclick="openModal()"><i class="fas fa-expand"></i> Apresentar Slides do Site</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-canva" class="tab-content">
+            <div class="canva-redirect-area">
+                <i class="fas fa-fire" style="font-size: 48px; color: var(--orange); margin-bottom: 20px;"></i>
+                <h3>Apresentação do Canva</h3>
+                <p>Para garantir a melhor experiência e evitar bloqueios de segurança do Canva, clique no botão abaixo para abrir os slides em tela cheia.</p>
+                <a href="https://canva.link/vypns6rdgqr2soy" target="_blank" class="btn-hero"><i class="fas fa-external-link-alt"></i> Abrir Slides do Canva</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- O QUE É -->
+    <section id="o-que-e" class="section">
+        <div class="grid-2">
+            <div class="reveal">
+                <h2 class="section-title" style="text-align: left;">O que é a <span>Mudança Climática?</span></h2>
+                <p style="color: var(--gray); font-size: 18px; line-height: 1.7; margin-bottom: 20px;">A mudança climática refere-se às alterações de longo prazo nas temperaturas e padrões climáticos da Terra. Embora essas mudanças possam ser naturais, desde a Revolução Industrial, as atividades humanas têm sido o principal motor.</p>
+                <p style="color: var(--gray); font-size: 18px; line-height: 1.7;">A queima de combustíveis fósseis (como carvão e petróleo) produz gases de efeito estufa que atuam como um cobertor ao redor da Terra, aprisionando o calor do sol e elevando as temperaturas globais (Aquecimento Global).</p>
+            </div>
+            <div class="reveal">
+                <img src="https://assets.science.nasa.gov/dynamicimage/assets/science/esd/climate/internal_resources/2716/power-station-374097-1920.jpeg?w=1000&h=750&fit=clip&crop=faces,focalpoint" alt="Usina liberando gases de efeito estufa na atmosfera" style="width: 100%; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 4px solid #1a252a;">
+            </div>
+        </div>
+    </section>
+
+    <!-- CAUSAS -->
+    <section id="causas" class="section bg-card">
+        <h2 class="section-title">Principais <span>Causas</span></h2>
+        <div class="grid">
+            <div class="card reveal"><i class="fas fa-fire" style="color: var(--orange);"></i><h3>Combustíveis Fósseis</h3><p>A queima de carvão, petróleo e gás natural para energia e transporte libera bilhões de toneladas de CO₂ na atmosfera anualmente.</p></div>
+            <div class="card reveal"><i class="fas fa-tree" style="color: var(--green);"></i><h3>Desmatamento</h3><p>A derrubada de florestas reduz a capacidade do planeta de absorver carbono e destrói o habitat de inúmeras espécies.</p></div>
+            <div class="card reveal"><i class="fas fa-industry" style="color: var(--gray);"></i><h3>Poluição Industrial</h3><p>Fábricas emitem gases tóxicos e materiais pesados que não apenas aquecem o planeta, mas contaminam o ar e a água.</p></div>
+            <div class="card reveal"><i class="fas fa-tractor" style="color: var(--blue);"></i><h3>Agricultura Intensiva</h3><p>A criação massiva de gado e o uso de fertilizantes liberam metano (CH₄), um gás estufa até 25 vezes mais potente que o CO₂.</p></div>
+            <div class="card reveal"><i class="fas fa-trash" style="color: var(--gray);"></i><h3>Lixo e Aterros</h3><p>A decomposição de resíduos orgânicos em lixões libera grandes quantidades de metano na atmosfera.</p></div>
+            <div class="card reveal"><i class="fas fa-shopping-bag" style="color: var(--orange);"></i><h3>Consumo Exagerado</h3><p>A produção em massa de bens exige energia, recursos naturais e gera uma pegada de carbono gigantesca.</p></div>
+        </div>
+    </section>
+
+    <!-- IMPACTOS NOS SERES VIVOS -->
+    <section id="impactos" class="section">
+        <h2 class="section-title">Impactos nos <span>Seres Vivos</span></h2>
+        <div class="grid">
+            <div class="card reveal"><i class="fas fa-paw" style="color: var(--orange);"></i><h3>Animais Terrestres</h3><p>Perda de habitat e mudanças no clima forçam migrações, ameaçando espécies como ursos polares e pandas de extinção.</p></div>
+            <div class="card reveal"><i class="fas fa-fish" style="color: var(--blue);"></i><h3>Animais Marinhos</h3><p>A acidificação e o aquecimento dos oceanos causam o branqueamento de corais e afetam tartarugas, peixes e mamíferos.</p></div>
+            <div class="card reveal"><i class="fas fa-bug" style="color: var(--green);"></i><h3>Insetos</h3><p>O declínio de abelhas e borboletas polinizadoras ameaça a reprodução de plantas e a segurança alimentar global.</p></div>
+        </div>
+    </section>
+
+    <!-- IMPACTOS NA SAÚDE -->
+    <section class="section bg-card">
+        <h2 class="section-title">Impactos na <span>Saúde Humana</span></h2>
+        <div class="grid">
+            <div class="card reveal"><i class="fas fa-sun" style="color: var(--orange);"></i><h3>Ondas de Calor</h3><p>Aumento de golpes de calor e mortes entre idosos e crianças devido às altas temperaturas extremas.</p></div>
+            <div class="card reveal"><i class="fas fa-virus" style="color: var(--red);"></i><h3>Doenças</h3><p>Mosquitos como o Aedes aegypti se espalham para novas áreas, aumentando casos de dengue, zika e malária.</p></div>
+            <div class="card reveal"><i class="fas fa-lungs" style="color: var(--blue);"></i><h3>Respiração</h3><p>A piora da qualidade do ar e a fumaça de queimadas aumentam crises de asma e outras doenças respiratórias.</p></div>
+        </div>
+    </section>
+
+    <!-- IMPACTOS ECONÔMICOS E SOCIAIS -->
+    <section class="section">
+        <h2 class="section-title">Impactos <span>Econômicos e Sociais</span></h2>
+        <div class="grid">
+            <div class="card reveal"><i class="fas fa-wheat-awn" style="color: var(--orange);"></i><h3>Agricultura</h3><p>Secas, chuvas irregulares e novas pragas reduzem a produtividade de lavouras, encarecendo alimentos em todo o mundo.</p></div>
+            <div class="card reveal"><i class="fas fa-house-flood-water" style="color: var(--blue);"></i><h3>Migração Climática</h3><p>Estima-se que dezenas de milhões de pessoas já tenham sido deslocadas por secas, enchentes e elevação do nível do mar.</p></div>
+            <div class="card reveal"><i class="fas fa-coins" style="color: var(--gray);"></i><h3>Custos Econômicos</h3><p>Eventos climáticos extremos causam prejuízos bilionários todos os anos em infraestrutura, seguros e reconstrução.</p></div>
+        </div>
+    </section>
+
+    <!-- CURIOSIDADES -->
+    <section id="curiosidades" class="section">
+        <h2 class="section-title">Você <span>Sabia?</span></h2>
+        <div class="grid">
+            <div class="curiosity-card reveal">
+                <span class="quote-mark">"</span>
+                <span class="fact-number">Biologia 01</span>
+                <p>Uma árvore adulta absorve, em média, cerca de 22 kg de CO₂ por ano — o equivalente a um carro rodando aproximadamente 100 km.</p>
+            </div>
+            <div class="curiosity-card reveal">
+                <span class="quote-mark">"</span>
+                <span class="fact-number">Biologia 02</span>
+                <p>O fitoplâncton dos oceanos produz mais da metade do oxigênio que respiramos — o aquecimento e a acidificação da água ameaçam essa produção.</p>
+            </div>
+            <div class="curiosity-card reveal">
+                <span class="quote-mark">"</span>
+                <span class="fact-number">Biologia 03</span>
+                <p>Cada grau Celsius a mais no planeta pode reduzir em até 6% a produtividade de grãos como o trigo, afetando a segurança alimentar global.</p>
+            </div>
+            <div class="curiosity-card reveal">
+                <span class="quote-mark">"</span>
+                <span class="fact-number">Biologia 04</span>
+                <p>Recifes de coral ocupam menos de 1% do fundo do oceano, mas abrigam cerca de 25% de toda a vida marinha conhecida.</p>
+            </div>
+            <div class="curiosity-card reveal">
+                <span class="quote-mark">"</span>
+                <span class="fact-number">Biologia 05</span>
+                <p>O permafrost do Ártico guarda quase o dobro de carbono presente na atmosfera hoje — seu degelo pode liberar ainda mais gases estufa.</p>
+            </div>
+            <div class="curiosity-card reveal">
+                <span class="quote-mark">"</span>
+                <span class="fact-number">Biologia 06</span>
+                <p>Abelhas e outros polinizadores são responsáveis por cerca de 1 em cada 3 pedaços de alimento que consumimos.</p>
+            </div>
+            <div class="curiosity-card reveal">
+                <span class="quote-mark">"</span>
+                <span class="fact-number">Biologia 07</span>
+                <p>Os manguezais armazenam até 4 vezes mais carbono por hectare que uma floresta tropical madura, além de proteger a costa contra tempestades.</p>
+            </div>
+            <div class="curiosity-card reveal">
+                <span class="quote-mark">"</span>
+                <span class="fact-number">Biologia 08</span>
+                <p>Ursos polares dependem do gelo marinho para caçar focas; com o degelo do Ártico, muitos precisam nadar distâncias cada vez maiores em busca de alimento.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ANTES E DEPOIS -->
+    <section class="section bg-card">
+        <h2 class="section-title">Antes e <span>Depois</span></h2>
+        <div class="compare-wrap">
+            <div class="compare-slider reveal" id="compareSlider">
+                <img class="compare-before" src="https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/woc/images/aral/aralsea_tmo_2000238.jpg?w=1000" alt="Mar de Aral em 2000, ainda com grande volume de água">
+                <img class="compare-after" id="compareAfterImg" src="https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/woc/images/aral/aralsea_tmo_2018233.jpg?w=1000" alt="Mar de Aral em 2018, quase totalmente seco">
+                <span class="compare-label before">Antes</span>
+                <span class="compare-label after">Depois</span>
+                <div class="compare-handle" id="compareHandle"></div>
+            </div>
+            <p class="compare-caption">Arraste para comparar: o <strong>Mar de Aral</strong> (Ásia Central), antes um dos quatro maiores lagos do mundo, perdeu mais de 90% do seu volume entre 2000 e 2018 após décadas de desvio de rios para irrigação, agravado pelo aquecimento da região.</p>
+        </div>
+    </section>
+
+    <!-- NÚMEROS DO CLIMA -->
+    <section id="numeros" class="section">
+        <h2 class="section-title">Números do <span>Clima</span></h2>
+        <div class="grid grid-2" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 40px;">
+            <div class="stats-box reveal">
+                <div class="stats-number" data-target="1.1">0</div>
+                <p style="color: var(--gray); margin-top: 10px;">°C Aumento de Temperatura</p>
+            </div>
+            <div class="stats-box reveal">
+                <div class="stats-number" data-target="420">0</div>
+                <p style="color: var(--gray); margin-top: 10px;">ppm de CO₂ na Atmosfera</p>
+            </div>
+            <div class="stats-box reveal">
+                <div class="stats-number" data-target="1">0</div>
+                <p style="color: var(--gray); margin-top: 10px;">Milhão de Espécies Ameaçadas</p>
+            </div>
+            <div class="stats-box reveal">
+                <div class="stats-number" data-target="21">0</div>
+                <p style="color: var(--gray); margin-top: 10px;">cm Elevação do Nível do Mar</p>
+            </div>
+            <div class="stats-box reveal">
+                <div class="stats-number" data-target="17">0</div>
+                <p style="color: var(--gray); margin-top: 10px;">% de Desmatamento na Amazônia desde 1970</p>
+            </div>
+            <div class="stats-box reveal">
+                <div class="stats-number" data-target="195">0</div>
+                <p style="color: var(--gray); margin-top: 10px;">Países Signatários do Acordo de Paris</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SITUAÇÃO NO BRASIL -->
+    <section class="section bg-card">
+        <h2 class="section-title">A Situação no <span>Brasil</span></h2>
+        <div class="grid">
+            <div class="card reveal"><i class="fas fa-tree-city" style="color: var(--green);"></i><h3>Amazônia</h3><p>A maior floresta tropical do mundo é essencial para regular o clima global, mas enfrenta desmatamento e queimadas recorrentes, aproximando partes da floresta de um ponto de não retorno.</p></div>
+            <div class="card reveal"><i class="fas fa-water" style="color: var(--blue);"></i><h3>Pantanal</h3><p>A maior planície alagada do planeta tem sofrido com secas mais longas e incêndios florestais cada vez mais intensos e frequentes.</p></div>
+            <div class="card reveal"><i class="fas fa-sun" style="color: var(--orange);"></i><h3>Semiárido Nordestino</h3><p>Períodos de seca mais longos ameaçam a agricultura familiar e o abastecimento de água em milhões de municípios do Nordeste.</p></div>
+            <div class="card reveal"><i class="fas fa-city" style="color: var(--gray);"></i><h3>Cidades Costeiras</h3><p>Cidades como Recife e Santos já registram avanço do mar sobre a costa, ameaçando construções e ecossistemas de mangue.</p></div>
+        </div>
+    </section>
+
+    <!-- GRÁFICOS -->
+    <section class="section bg-card">
+        <h2 class="section-title">Dados e <span>Gráficos</span></h2>
+        <div class="grid">
+            <div class="chart-box reveal"><canvas id="tempChart"></canvas></div>
+            <div class="chart-box reveal"><canvas id="co2Chart"></canvas></div>
+            <div class="chart-box reveal"><canvas id="energyChart"></canvas></div>
+        </div>
+    </section>
+
+    <!-- COMO AJUDAR -->
+    <section class="section">
+        <h2 class="section-title">Como Podemos <span>Ajudar?</span></h2>
+        <div class="grid">
+            <div class="card reveal"><i class="fas fa-recycle" style="color: var(--green);"></i><h3>Reciclar</h3><p>Separar o lixo reduz a quantidade de resíduos em aterros e a necessidade de extrair matéria-prima nova.</p></div>
+            <div class="card reveal"><i class="fas fa-bicycle" style="color: var(--orange);"></i><h3>Transporte Sustentável</h3><p>Usar bicicleta, ônibus ou caminhar reduz drasticamente a emissão de gases de efeito estufa.</p></div>
+            <div class="card reveal"><i class="fas fa-seedling" style="color: var(--green);"></i><h3>Plantar Árvores</h3><p>As árvores absorvem CO₂ da atmosfera, ajudando a resfriar o planeta e recuperando ecossistemas.</p></div>
+            <div class="card reveal"><i class="fas fa-solar-panel" style="color: var(--orange);"></i><h3>Energia Limpa</h3><p>Apoiar e usar fontes renováveis, como solar e eólica, é a chave para parar de queimar combustíveis fósseis.</p></div>
+        </div>
+    </section>
+
+    <!-- ACORDOS INTERNACIONAIS -->
+    <section id="acordos" class="section bg-card">
+        <h2 class="section-title">Acordos e <span>Iniciativas Globais</span></h2>
+        <div class="grid">
+            <div class="card reveal"><i class="fas fa-file-signature" style="color: var(--blue);"></i><h3>Protocolo de Kyoto (1997)</h3><p>Primeiro tratado internacional a estabelecer metas obrigatórias de redução de emissões para países desenvolvidos.</p></div>
+            <div class="card reveal"><i class="fas fa-handshake" style="color: var(--green);"></i><h3>Acordo de Paris (2015)</h3><p>195 países se comprometeram a limitar o aquecimento global a bem abaixo de 2°C, buscando o limite de 1,5°C.</p></div>
+            <div class="card reveal"><i class="fas fa-bullseye" style="color: var(--orange);"></i><h3>ODS 13 da ONU</h3><p>O Objetivo de Desenvolvimento Sustentável nº 13 pede "ação contra a mudança global do clima" até 2030.</p></div>
+            <div class="card reveal"><i class="fas fa-users" style="color: var(--gray);"></i><h3>Conferências do Clima (COP)</h3><p>Encontros anuais da ONU reúnem quase 200 países para negociar e revisar metas climáticas globais.</p></div>
+        </div>
+    </section>
+
+    <!-- TIMELINE -->
+    <section id="timeline" class="section">
+        <h2 class="section-title">Linha do <span>Tempo</span></h2>
+        <div class="timeline">
+            <div class="timeline-item reveal"><span class="year">1824</span><h3>Descoberta do Efeito Estufa</h3><p>O físico Joseph Fourier descreve o processo pelo qual a atmosfera retém o calor do sol.</p></div>
+            <div class="timeline-item reveal"><span class="year">1958</span><h3>Medição de CO₂</h3><p>Charles Keeling inicia medições contínuas de CO₂ no observatório de Mauna Loa, comprovando o aumento do gás.</p></div>
+            <div class="timeline-item reveal"><span class="year">1988</span><h3>Criação do IPCC</h3><p>A ONU cria o Painel Intergovernamental sobre Mudanças Climáticas para reunir e avaliar as pesquisas científicas do clima.</p></div>
+            <div class="timeline-item reveal"><span class="year">1992</span><h3>Eco-92 no Rio</h3><p>A Conferência da ONU sobre Meio Ambiente estabelece metas globais pela primeira vez.</p></div>
+            <div class="timeline-item reveal"><span class="year">1997</span><h3>Protocolo de Kyoto</h3><p>Países desenvolvidos assumem, pela primeira vez, metas obrigatórias de redução de emissões de gases de efeito estufa.</p></div>
+            <div class="timeline-item reveal"><span class="year">2015</span><h3>Acordo de Paris</h3><p>195 países se comprometem a manter o aquecimento global abaixo de 2°C em relação aos níveis pré-industriais.</p></div>
+            <div class="timeline-item reveal"><span class="year">2023</span><h3>Ano mais quente da história</h3><p>Registros mostram que 2023 foi o ano com a temperatura média global mais alta já documentada.</p></div>
+            <div class="timeline-item reveal"><span class="year">2050</span><h3>Meta de Neutralidade de Carbono</h3><p>Diversos países se comprometeram a "zerar" suas emissões líquidas de carbono até esta data, para tentar conter o aquecimento global.</p></div>
+        </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="quiz" class="section bg-card">
+        <h2 class="section-title">Quiz do <span>Conhecimento</span></h2>
+        <div class="quiz-progress-wrap"><div class="quiz-progress-bar" id="quizProgressBar"></div></div>
+        <p class="quiz-step-label" id="quizStepLabel">Pronto para começar</p>
+        <div class="quiz-box reveal" id="quiz-box">
+            <h3 style="margin-bottom: 20px; color: white;">Teste o que você aprendeu</h3>
+            <p style="color: var(--gray); margin-bottom: 30px;">Clique em iniciar para responder 12 perguntas sobre o clima.</p>
+            <button class="btn" onclick="startQuiz()">Iniciar Quiz <i class="fas fa-play"></i></button>
+        </div>
+    </section>
+
+    <!-- MINI-JOGO -->
+    <section id="jogo" class="section">
+        <h2 class="section-title">Mini-Jogo: <span>Salve o Planeta</span></h2>
+        <p style="text-align: center; color: var(--gray); max-width: 600px; margin: -20px auto 35px; font-size: 15px;">Clique nos ícones de poluição antes que cheguem ao chão. Você tem 30 segundos — quanto mais você "despoluir", maior a pontuação!</p>
+        <div class="game-wrap reveal">
+            <div class="game-stats">
+                <span>Pontos: <strong id="gameScore">0</strong></span>
+                <span>Tempo: <strong id="gameTime">30</strong>s</span>
+            </div>
+            <div class="game-area" id="gameArea">
+                <div class="game-overlay" id="gameOverlay">
+                    <div>
+                        <h3>Pronto para limpar o ar?</h3>
+                        <p>Clique nos ícones que caem para removê-los antes que cheguem ao chão.</p>
+                        <button class="btn" onclick="startGame()">Começar <i class="fas fa-play"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- GLOSSÁRIO -->
+    <section id="glossario" class="section">
+        <h2 class="section-title">Glossário <span>Científico</span></h2>
+        <div class="accordion-wrap">
+            <details class="accordion-item reveal">
+                <summary>Efeito Estufa</summary>
+                <p>Processo natural pelo qual gases na atmosfera (como CO₂ e metano) retêm parte do calor do sol, mantendo a Terra aquecida o suficiente para a vida existir. O problema atual é a intensificação desse efeito pela atividade humana.</p>
+            </details>
+            <details class="accordion-item reveal">
+                <summary>Aquecimento Global</summary>
+                <p>Aumento contínuo da temperatura média da superfície terrestre, medido ao longo de décadas, causado principalmente pelo excesso de gases de efeito estufa liberados por atividades humanas.</p>
+            </details>
+            <details class="accordion-item reveal">
+                <summary>Gases de Efeito Estufa (GEE)</summary>
+                <p>Gases que retêm calor na atmosfera, como dióxido de carbono (CO₂), metano (CH₄), óxido nitroso (N₂O) e vapor d'água. Quanto maior a concentração, mais calor é retido.</p>
+            </details>
+            <details class="accordion-item reveal">
+                <summary>Pegada de Carbono</summary>
+                <p>Quantidade total de gases de efeito estufa emitidos, direta ou indiretamente, pelas atividades de uma pessoa, empresa ou país — geralmente medida em toneladas de CO₂ equivalente por ano.</p>
+            </details>
+            <details class="accordion-item reveal">
+                <summary>Branqueamento de Corais</summary>
+                <p>Fenômeno em que corais expulsam as algas simbióticas que vivem em seus tecidos e lhes dão cor e nutrientes, geralmente causado por estresse térmico. Corais branqueados podem morrer se o estresse persistir.</p>
+            </details>
+            <details class="accordion-item reveal">
+                <summary>Neutralidade de Carbono (Net Zero)</summary>
+                <p>Situação em que as emissões de gases de efeito estufa de um país, empresa ou atividade são equilibradas pela remoção de uma quantidade equivalente da atmosfera, resultando em emissão líquida zero.</p>
+            </details>
+            <details class="accordion-item reveal">
+                <summary>El Niño e La Niña</summary>
+                <p>Fenômenos climáticos naturais relacionados à temperatura das águas do Oceano Pacífico, que alteram padrões de chuva e temperatura no mundo todo e podem intensificar os efeitos das mudanças climáticas.</p>
+            </details>
+        </div>
+    </section>
+
+    <!-- PERGUNTAS FREQUENTES -->
+    <section class="section bg-card">
+        <h2 class="section-title">Perguntas <span>Frequentes</span></h2>
+        <div class="accordion-wrap">
+            <details class="accordion-item reveal">
+                <summary>Mudança climática e aquecimento global são a mesma coisa?</summary>
+                <p>Não exatamente. O aquecimento global é o aumento da temperatura média do planeta. A mudança climática é um termo mais amplo, que inclui esse aquecimento e também outras alterações associadas, como mudanças nos padrões de chuva, eventos extremos mais frequentes e alterações nas correntes oceânicas.</p>
+            </details>
+            <details class="accordion-item reveal">
+                <summary>As mudanças climáticas já aconteceram antes na história da Terra?</summary>
+                <p>Sim, o clima da Terra sempre variou ao longo de milhões de anos, com eras glaciais e períodos mais quentes. A diferença é a velocidade: as mudanças atuais estão ocorrendo em décadas, não em milênios, o que dificulta a adaptação de ecossistemas e sociedades.</p>
+            </details>
+            <details class="accordion-item reveal">
+                <summary>É possível reverter o aquecimento global?</summary>
+                <p>Reduzir drasticamente as emissões de gases de efeito estufa pode estabilizar e, no longo prazo, reduzir o aquecimento. Mas alguns efeitos, como o derretimento de geleiras e a elevação do nível do mar, já são parcialmente irreversíveis em escala de tempo humana.</p>
+            </details>
+            <details class="accordion-item reveal">
+                <summary>Ações individuais realmente fazem diferença?</summary>
+                <p>Sim, mas de forma limitada sem mudanças estruturais. Atitudes individuais, como reduzir consumo e usar transporte sustentável, ajudam e criam pressão social, mas o maior impacto vem de políticas públicas e mudanças na matriz energética e industrial dos países.</p>
+            </details>
+        </div>
+    </section>
+
+    <!-- FONTES -->
+    <section id="fontes" class="section bg-card">
+        <h2 class="section-title">Fontes e <span>Referências</span></h2>
+        <div class="compare-wrap" style="max-width: 800px;">
+            <ul style="color: var(--gray); line-height: 2.1; font-size: 15px; list-style: none;">
+                <li><i class="fas fa-link" style="color: var(--green); width: 20px;"></i> NASA Earth Observatory — <em>World of Change: Shrinking Aral Sea</em> e <em>Confronting Florida's Coral Collapse</em></li>
+                <li><i class="fas fa-link" style="color: var(--green); width: 20px;"></i> NASA Global Climate Change — <em>Vanishing Corals: NASA Data Helps Track Coral Reefs</em></li>
+                <li><i class="fas fa-link" style="color: var(--green); width: 20px;"></i> IPCC — Painel Intergovernamental sobre Mudanças Climáticas, Relatórios de Avaliação</li>
+                <li><i class="fas fa-link" style="color: var(--green); width: 20px;"></i> NOAA — National Oceanic and Atmospheric Administration, dados de branqueamento de corais</li>
+                <li><i class="fas fa-link" style="color: var(--green); width: 20px;"></i> ONU — Acordo de Paris, Protocolo de Kyoto e Objetivos de Desenvolvimento Sustentável (ODS)</li>
+                <li><i class="fas fa-link" style="color: var(--green); width: 20px;"></i> INPE — Instituto Nacional de Pesquisas Espaciais, dados de desmatamento da Amazônia</li>
+                <li><i class="fas fa-link" style="color: var(--green); width: 20px;"></i> Observatório do Clima e Painel Brasileiro de Mudanças Climáticas (PBMC)</li>
+            </ul>
+            <p class="compare-caption" style="margin-top: 25px;">As imagens de satélite e fotografias usadas nas seções "Slides", "Antes e Depois" e nos gráficos têm origem na NASA e em suas instituições parceiras, citadas conforme a fonte de cada imagem.</p>
+        </div>
+    </section>
+
+    <!-- RODAPÉ -->
+    <footer>
+        <h3>Trabalho De Biologia - Projeto Integrador</h3>
+        <p><strong>Tema:</strong> Como a Mudança Climática Afeta a Vida na Terra</p>
+        <p><strong>Integrantes:</strong> Vinicius Costa, Vinicius Leonardo, Vitoria, Pedro, Kauany</p>
+        <p><strong>Professor(a):</strong> Astrid</p>
+        <p><strong>Escola:</strong> Simão</p>
+    </footer>
+
+    <button id="back-top"><i class="fas fa-arrow-up"></i></button>
+
+    <!-- MODAL DE SLIDES -->
+    <div id="slide-modal">
+        <div class="modal-content" id="modalContent">
+            
+            <div class="modal-slide active">
+                <div class="slide-text-panel">
+                    <span class="modal-tag" style="background: var(--blue);">Slide 01 • Introdução</span>
+                    <h3>O Planeta em Foco</h3>
+                    <p>A Terra é um sistema vivo e perfeitamente equilibrado que sustenta milhões de espécies. No entanto, nas últimas décadas, a ação humana tem alterado drasticamente esse equilíbrio milenar.</p>
+                    <p>Este Projeto Integrador nasce para investigar a fundo a crise climática. Nosso objetivo é conectar a ciência, a sociedade e a natureza para entender a dimensão real do problema e buscar soluções viáveis para garantir o futuro da vida no nosso planeta.</p>
+                </div>
+                <div class="slide-img-panel" style="background-image: url('https://science.nasa.gov/wp-content/uploads/2024/06/eo-pe-iss062e117852.webp');"></div>
+            </div>
+
+            <!-- SLIDE 02 CORRIGIDO COM PEXELS (TERRA RACHADA) -->
+            <div class="modal-slide">
+                <div class="slide-text-panel">
+                    <span class="modal-tag" style="background: var(--red);">Slide 02 • O Problema</span>
+                    <h3>O Aquecimento Global</h3>
+                    <p>O problema central do nosso projeto é o aquecimento global: o aumento contínuo da temperatura média da Terra. Esse fenômeno é causado pela concentração excessiva de gases de efeito estufa, como o CO₂ e o metano, na atmosfera.</p>
+                    <p>As consequências são devastadoras e visíveis: geleiras milenares derretendo, elevação do nível dos oceanos, eventos climáticos extremos (furacões, secas severas) e a perda acelerada de biodiversidade. Isso ameaça diretamente a sobrevivência de ecossistemas inteiros e da própria humanidade.</p>
+                </div>
+                <div class="slide-img-panel" style="background-image: url('https://assets.science.nasa.gov/dynamicimage/assets/science/esd/climate/internal_resources/2719/effectsbannernew-opt.jpeg?w=1100&h=732&fit=clip&crop=faces,focalpoint');"></div>
+            </div>
+
+            <div class="modal-slide">
+                <div class="slide-text-panel">
+                    <span class="modal-tag" style="background: var(--orange);">Slide 03 • A Ideia Central</span>
+                    <h3>Compreender o Como e o Porquê</h3>
+                    <p>Nossa principal ideia não é apenas apontar o dedo para o problema, mas adquirir conhecimento profundo sobre *como* e *por qual razão* isso acontece. É preciso ir além da superfície e entender a raiz da questão.</p>
+                    <p>Buscamos compreender a física por trás do efeito estufa, os ciclos biogeoquímicos do carbono e a forma exata como a interferência humana — desde a Revolução Industrial — quebrou os ciclos naturais. O conhecimento científico é a base inegociável para qualquer mudança real.</p>
+                </div>
+                <div class="slide-img-panel" style="background-image: url('https://science.nasa.gov/wp-content/uploads/2023/06/icescapepondsample-lrg-jpg.webp');"></div>
+            </div>
+
+            <div class="modal-slide">
+                <div class="slide-text-panel">
+                    <span class="modal-tag" style="background: var(--green);">Slide 04 • A Relevância</span>
+                    <h3>A Vida Interligada</h3>
+                    <p>A relevância deste estudo está na profunda interconexão da vida. O desequilíbrio climático não afeta apenas uma espécie isolada, mas sim toda a teia alimentar e os ecossistemas globais em sua complexidade.</p>
+                    <p>Desde os pequenos insetos polinizadores, que garantem nossa segurança alimentar, até a gigantesca vida marinha, que regula o oxigênio do planeta. A saúde da Terra engloba todos os seres vivos. Se um elo quebra, toda a cadeia sente o impacto, incluindo os seres humanos.</p>
+                </div>
+                <div class="slide-img-panel" style="background-image: url('https://assets.science.nasa.gov/dynamicimage/assets/science/esd/climate/2023/12/6901786718_8920b94a63_o-768px-80.jpeg?w=1000');"></div>
+            </div>
+
+            <div class="modal-slide">
+                <div class="slide-text-panel">
+                    <span class="modal-tag" style="background: var(--gray);">Slide 05 • Causa: Indústria</span>
+                    <h3>Poluição e Combustíveis Fósseis</h3>
+                    <p>Uma das principais causas das mudanças climáticas é a nossa dependência de combustíveis fósseis (carvão, petróleo e gás natural) para gerar energia, mover transportes e sustentar fábricas.</p>
+                    <p>Esse processo libera bilhões de toneladas de dióxido de carbono (CO₂) na atmosfera todos os anos. Esses gases formam uma "manta" invisível que aprisiona o calor do sol, superaquecendo o planeta de forma anormal e irreversível a curto prazo.</p>
+                </div>
+                <div class="slide-img-panel" style="background-image: url('https://assets.science.nasa.gov/dynamicimage/assets/science/esd/climate/internal_resources/2716/power-station-374097-1920.jpeg?w=1000&h=750&fit=clip&crop=faces,focalpoint');"></div>
+            </div>
+
+            <!-- SLIDE 06 CORRIGIDO COM PEXELS (FLORESTA EM CHAMAS) -->
+            <div class="modal-slide">
+                <div class="slide-text-panel">
+                    <span class="modal-tag" style="background: var(--red);">Slide 06 • Causa: Desmatamento</span>
+                    <h3>Destruição de Florestas</h3>
+                    <p>As florestas funcionam como os "pulmões" e os reguladores térmicos naturais do planeta. Elas absorvem grandes quantidades de CO₂ da atmosfera, armazenando o carbono em sua biomassa.</p>
+                    <p>Ao derrubar árvores para agropecuária ou urbanização, não apenas destruímos a capacidade de absorção do planeta, como também liberamos todo o carbono estocado. Isso agrava o efeito estufa e leva centenas de espécies à extinção todos os anos.</p>
+                </div>
+                <div class="slide-img-panel" style="background-image: url('https://science.nasa.gov/wp-content/uploads/2024/10/nasa-firesense-2023-8640-x-5760-gaw-78.jpg?w=1000');"></div>
+            </div>
+
+            <div class="modal-slide">
+                <div class="slide-text-panel">
+                    <span class="modal-tag" style="background: var(--blue);">Slide 07 • Impacto: Oceanos</span>
+                    <h3>Oceanos Doentes</h3>
+                    <p>Os oceanos absorvem cerca de 30% do CO₂ emitido e mais de 90% do calor excedente. Porém, isso tem um limite e um preço alto: a água está ficando mais ácida e mais quente.</p>
+                    <p>Essa acidificação causa o branqueamento e a morte dos recifes de coral, berçário de 25% da vida marinha. O aquecimento altera correntes marítimas, afastando peixes e ameaçando tartarugas, mamíferos aquáticos e a subsistência de comunidades costeiras.</p>
+                </div>
+                <div class="slide-img-panel" style="background-image: url('https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/images/imagerecords/153000/153304/bleachedcoral_20230725_lrg.jpg?w=1000&h=750&fit=clip&crop=faces,focalpoint');"></div>
+            </div>
+
+            <div class="modal-slide">
+                <div class="slide-text-panel">
+                    <span class="modal-tag" style="background: var(--orange);">Slide 08 • Metodologia (PI)</span>
+                    <h3>Estrutura do Projeto Integrador</h3>
+                    <p>Para desenvolver este trabalho, seguimos a metodologia exigida: primeiramente checamos e analisamos o problema central (aquecimento global) e seus impactos reais na sociedade.</p>
+                    <p>Depois, determinamos nossa ideia central e fizemos uma revisão crítica. Por fim, focamos no aprimoramento: criando uma identidade visual sólida (nome "Terra Viva", paleta de cores ecológica, tipografia adequada e ícones modernos) para traduzir a urgência do tema de forma clara e impactante para a turma.</p>
+                </div>
+                <div class="slide-img-panel" style="background-image: url('https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/i/IMG004849.jpg?w=1000');"></div>
+            </div>
+
+            <div class="modal-slide">
+                <div class="slide-text-panel">
+                    <span class="modal-tag" style="background: var(--green);">Slide 09 • Conclusão</span>
+                    <h3>Tempo de Agir</h3>
+                    <p>O conhecimento gerado por este projeto mostra que o tempo de agir é agora. Compreender as causas e os impactos das mudanças climáticas é o primeiro passo inadiável para buscarmos soluções coletivas e individuais.</p>
+                    <p>Atitudes como reciclar, economizar energia e água, usar transportes sustentáveis e apoiar o reflorestamento somam grandes resultados. O futuro da vida na Terra depende das escolhas que fazemos hoje. Vamos proteger o nosso planeta!</p>
+                </div>
+                <div class="slide-img-panel" style="background-image: url('https://science.nasa.gov/wp-content/uploads/2024/02/climate-evidence-image.jpg?w=1000');"></div>
+            </div>
+
+            <button class="close-modal" onclick="closeModal()"><i class="fas fa-times"></i></button>
+            <button class="modal-nav-btn prev-slide" onclick="changeModalSlide(-1)"><i class="fas fa-chevron-left"></i></button>
+            <button class="modal-nav-btn next-slide" onclick="changeModalSlide(1)"><i class="fas fa-chevron-right"></i></button>
+            <div class="modal-dots" id="modalDots"></div>
+        </div>
+    </div>
+
+<!-- JAVASCRIPT -->
+<script type="module">
+    import * as THREE from 'three';
+
+    const canvasContainer = document.getElementById('earth-canvas');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, canvasContainer.clientWidth / canvasContainer.clientHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    canvasContainer.appendChild(renderer.domElement);
+
+    const textureLoader = new THREE.TextureLoader();
+    const earthTexture = textureLoader.load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg');
+    const cloudTexture = textureLoader.load('https://threejs.org/examples/textures/planets/earth_clouds_1024.png');
+
+    const geometry = new THREE.SphereGeometry(15, 64, 64);
+    const earthMaterial = new THREE.MeshPhongMaterial({ map: earthTexture, shininess: 10 });
+    const earth = new THREE.Mesh(geometry, earthMaterial);
+    scene.add(earth);
+
+    const cloudGeometry = new THREE.SphereGeometry(15.2, 64, 64);
+    const cloudMaterial = new THREE.MeshPhongMaterial({ map: cloudTexture, transparent: true, opacity: 0.4 });
+    const clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
+    scene.add(clouds);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    directionalLight.position.set(50, 20, 50);
+    scene.add(directionalLight);
+
+    const starGeometry = new THREE.BufferGeometry();
+    const starVertices = [];
+    for (let i = 0; i < 1000; i++) {
+        const x = (Math.random() - 0.5) * 400;
+        const y = (Math.random() - 0.5) * 400;
+        const z = (Math.random() - 0.5) * 400;
+        starVertices.push(x, y, z);
+    }
+    starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+    const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.5 });
+    const stars = new THREE.Points(starGeometry, starMaterial);
+    scene.add(stars);
+
+    camera.position.z = 30;
+
+    function animate3D() {
+        requestAnimationFrame(animate3D);
+        earth.rotation.y += 0.002;
+        clouds.rotation.y += 0.003;
+        stars.rotation.y += 0.0002;
+        renderer.render(scene, camera);
+    }
+    animate3D();
+
+    window.addEventListener('resize', () => {
+        renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+        camera.aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+        camera.updateProjectionMatrix();
+    });
+
+    // GLOBO 3D NA NAVBAR
+    const navIconContainer = document.getElementById('nav-earth-icon');
+    const navScene = new THREE.Scene();
+    const navCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    navCamera.position.z = 2.5;
+    const navRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    navRenderer.setSize(30, 30);
+    navIconContainer.appendChild(navRenderer.domElement);
+
+    const navGeo = new THREE.SphereGeometry(1, 32, 32);
+    const navMat = new THREE.MeshPhongMaterial({ map: earthTexture });
+    const navEarth = new THREE.Mesh(navGeo, navMat);
+    navScene.add(navEarth);
+
+    const navLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    navLight.position.set(5, 3, 5);
+    navScene.add(navLight);
+    navScene.add(new THREE.AmbientLight(0xffffff, 0.3));
+
+    function animateNavEarth() {
+        requestAnimationFrame(animateNavEarth);
+        navEarth.rotation.y += 0.01;
+        navRenderer.render(navScene, navCamera);
+    }
+    animateNavEarth();
+</script>
+
+<script>
+    // TABS
+    function switchTab(evt, tabName) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        evt.currentTarget.classList.add('active');
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+    }
+
+    // SLIDES MODAL
+    let modalSlideIndex = 0;
+    const modalSlides = document.querySelectorAll('.modal-slide');
+    const modalDotsContainer = document.getElementById('modalDots');
+    const totalModalSlides = modalSlides.length;
+
+    for(let i = 0; i < totalModalSlides; i++) {
+        let dot = document.createElement('div');
+        dot.classList.add('modal-dot');
+        if(i === 0) dot.classList.add('active');
+        dot.onclick = () => goToModalSlide(i);
+        modalDotsContainer.appendChild(dot);
+    }
+    const modalDots = document.querySelectorAll('.modal-dot');
+
+    function showModalSlide(index) {
+        modalSlides.forEach(s => s.classList.remove('active'));
+        modalDots.forEach(d => d.classList.remove('active'));
+        modalSlides[index].classList.add('active');
+        modalDots[index].classList.add('active');
+        modalSlideIndex = index;
+    }
+
+    function changeModalSlide(n) {
+        modalSlideIndex = (modalSlideIndex + n + totalModalSlides) % totalModalSlides;
+        showModalSlide(modalSlideIndex);
+    }
+
+    function goToModalSlide(i) { showModalSlide(i); }
+
+    function openModal() {
+        document.getElementById('slide-modal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+        document.getElementById('slide-modal').classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if(document.getElementById('slide-modal').classList.contains('active')) {
+            if(e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); changeModalSlide(1); }
+            if(e.key === 'ArrowLeft') { e.preventDefault(); changeModalSlide(-1); }
+            if(e.key === 'Escape') closeModal();
+        }
+    });
+
+    // GRÁFICOS
+    Chart.defaults.color = '#a0aab5';
+    Chart.defaults.font.family = "'Montserrat', sans-serif";
+
+    const tempCtx = document.getElementById('tempChart').getContext('2d');
+    new Chart(tempCtx, {
+        type: 'line',
+        data: { labels: ['1980', '1990', '2000', '2010', '2020'], datasets: [{ label: 'Aumento de Temperatura (°C)', data: [0.3, 0.5, 0.7, 0.9, 1.1], borderColor: '#e67e22', backgroundColor: 'rgba(230, 126, 34, 0.2)', fill: true, tension: 0.4, borderWidth: 3 }] },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    const co2Ctx = document.getElementById('co2Chart').getContext('2d');
+    new Chart(co2Ctx, {
+        type: 'bar',
+        data: { labels: ['1990', '2000', '2010', '2020'], datasets: [{ label: 'Emissões de CO₂ (Bilhões de Toneladas)', data: [22, 25, 33, 36], backgroundColor: '#3498db', borderColor: '#3498db' }] },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    const energyCtx = document.getElementById('energyChart').getContext('2d');
+    new Chart(energyCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Petróleo e Carvão', 'Gás Natural', 'Renováveis', 'Nuclear'],
+            datasets: [{ data: [51, 23, 18, 8], backgroundColor: ['#e74c3c', '#e67e22', '#2ecc71', '#3498db'], borderColor: '#0f1619', borderWidth: 3 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'Matriz Energética Mundial (%)', color: '#a0aab5' } } }
+    });
+
+    // QUIZ
+    const perguntas = [
+        { p: "O que é o efeito estufa?", o: ["Resfriamento", "Retenção de calor", "Vento", "Ozônio"], r: 1 },
+        { p: "Qual gás mais causa o efeito estufa?", o: ["Oxigênio", "CO₂", "Nitrogênio", "Hélio"], r: 1 },
+        { p: "O que derrete devido ao calor extremo?", o: ["Geleiras", "Desertos", "Florestas", "Rios"], r: 0 },
+        { p: "Qual animal sofre com o derretimento do Ártico?", o: ["Tigre", "Urso Polar", "Leão", "Elefante"], r: 1 },
+        { p: "Como podemos ajudar o planeta?", o: ["Desmatar", "Reciclar", "Poluir", "Queimar"], r: 1 },
+        { p: "Quanto do CO₂ emitido é absorvido pelos oceanos?", o: ["Cerca de 5%", "Cerca de 30%", "Cerca de 70%", "Quase 100%"], r: 1 },
+        { p: "O que causa o branqueamento dos corais?", o: ["Falta de luz", "Água mais fria", "Aquecimento e acidificação da água", "Excesso de peixes"], r: 2 },
+        { p: "Em que ano foi assinado o Acordo de Paris?", o: ["1992", "2005", "2015", "2020"], r: 2 },
+        { p: "O que significa 'neutralidade de carbono'?", o: ["Zerar toda a energia elétrica", "Equilibrar emissões e remoções de CO₂", "Parar de usar carros", "Plantar só cactos"], r: 1 },
+        { p: "Qual bioma brasileiro é a maior planície alagada do mundo?", o: ["Cerrado", "Caatinga", "Pantanal", "Pampa"], r: 2 },
+        { p: "Em que ano foi assinado o Protocolo de Kyoto?", o: ["1988", "1997", "2009", "2015"], r: 1 },
+        { p: "Qual gás o desmatamento libera ao queimar a vegetação?", o: ["Oxigênio puro", "Hélio", "CO₂ armazenado na biomassa", "Ozônio"], r: 2 }
+    ];
+    let perguntaAtual = 0, acertos = 0;
+    const quizBox = document.getElementById('quiz-box');
+    const quizProgressBar = document.getElementById('quizProgressBar');
+    const quizStepLabel = document.getElementById('quizStepLabel');
+
+    function startQuiz() { perguntaAtual = 0; acertos = 0; mostrarPergunta(); }
+
+    function mostrarPergunta() {
+        if(perguntaAtual < perguntas.length) {
+            const q = perguntas[perguntaAtual];
+            quizProgressBar.style.width = `${(perguntaAtual / perguntas.length) * 100}%`;
+            quizStepLabel.textContent = `Pergunta ${perguntaAtual + 1} de ${perguntas.length}`;
+            let html = `<h3 style="margin-bottom:30px; color:white;">${q.p}</h3>`;
+            q.o.forEach((op, i) => { html += `<button class="quiz-option" onclick="checarResposta(${i})">${op}</button>`; });
+            quizBox.innerHTML = html;
+        } else {
+            quizProgressBar.style.width = `100%`;
+            quizStepLabel.textContent = `Quiz concluído`;
+            const percentual = acertos / perguntas.length;
+            let msg, emoji;
+            if (percentual >= 0.9) { msg = "Você é um verdadeiro especialista do clima!"; emoji = "🌎🏆"; }
+            else if (percentual >= 0.6) { msg = "Muito bem! Você manda bem no assunto."; emoji = "🌱👏"; }
+            else { msg = "Bom começo — vale a pena revisar o site e tentar de novo!"; emoji = "📚🔄"; }
+            quizBox.innerHTML = `<h3 style="margin-bottom:20px; color:var(--green);">${emoji} Fim do Quiz!</h3><p style="font-size:24px; color:white; margin-bottom:10px;">Você acertou ${acertos} de ${perguntas.length}</p><p style="color:var(--orange); margin-bottom:30px;">${msg}</p><button class="btn" onclick="startQuiz()">Tentar de novo <i class="fas fa-redo"></i></button>`;
+            if (percentual >= 0.6 && window.confetti) {
+                confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 }, colors: ['#2ecc71', '#3498db', '#e67e22'] });
+            }
+        }
+    }
+
+    window.checarResposta = function(i) {
+        const correct = perguntas[perguntaAtual].r;
+        const options = document.querySelectorAll('.quiz-option');
+        options.forEach((btn, idx) => {
+            btn.disabled = true;
+            if(idx === correct) btn.classList.add('correct');
+            if(idx === i && i !== correct) btn.classList.add('wrong');
+        });
+        if(i === correct) acertos++;
+        setTimeout(() => { perguntaAtual++; mostrarPergunta(); }, 1500);
+    }
+
+    // CONTADORES ANIMADOS
+    const counters = document.querySelectorAll('.stats-number');
+    const counterObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const el = entry.target;
+                const target = parseFloat(el.dataset.target);
+                let current = 0;
+                const isDecimal = target % 1 !== 0;
+                const step = target / 50;
+                const timer = setInterval(() => {
+                    current += step;
+                    if (current < target) {
+                        el.textContent = isDecimal ? current.toFixed(1) : Math.floor(current);
+                    } else {
+                        el.textContent = target;
+                        clearInterval(timer);
+                    }
+                }, 30);
+                counterObserver.unobserve(el);
+            }
+        });
+    }, { threshold: 0.5 });
+    counters.forEach(c => counterObserver.observe(c));
+
+    // REVEAL ON SCROLL & BACK TO TOP
+    const revealElements = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => { if(entry.isIntersecting) entry.target.classList.add('active'); });
+    }, { threshold: 0.1 });
+    revealElements.forEach(el => observer.observe(el));
+
+    // TÍTULOS DE SEÇÃO (sublinhado animado)
+    const titleElements = document.querySelectorAll('.section-title');
+    const titleObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => { if(entry.isIntersecting) entry.target.classList.add('grow'); });
+    }, { threshold: 0.4 });
+    titleElements.forEach(el => titleObserver.observe(el));
+
+    // COMPARADOR ANTES/DEPOIS
+    const compareSlider = document.getElementById('compareSlider');
+    const compareAfterImg = document.getElementById('compareAfterImg');
+    const compareHandle = document.getElementById('compareHandle');
+    let isDraggingCompare = false;
+
+    function moveCompare(clientX) {
+        const rect = compareSlider.getBoundingClientRect();
+        let pos = ((clientX - rect.left) / rect.width) * 100;
+        pos = Math.max(0, Math.min(100, pos));
+        compareAfterImg.style.clipPath = `inset(0 0 0 ${pos}%)`;
+        compareHandle.style.left = `${pos}%`;
+    }
+
+    if (compareSlider) {
+        compareSlider.addEventListener('mousedown', () => isDraggingCompare = true);
+        window.addEventListener('mouseup', () => isDraggingCompare = false);
+        window.addEventListener('mousemove', (e) => { if (isDraggingCompare) moveCompare(e.clientX); });
+        compareSlider.addEventListener('click', (e) => moveCompare(e.clientX));
+
+        compareSlider.addEventListener('touchstart', () => isDraggingCompare = true);
+        window.addEventListener('touchend', () => isDraggingCompare = false);
+        compareSlider.addEventListener('touchmove', (e) => { moveCompare(e.touches[0].clientX); }, { passive: true });
+    }
+
+    // MINI-JOGO: SALVE O PLANETA
+    let gameScore = 0, gameTimeLeft = 30, gameTickInterval, gameSpawnInterval;
+    const gameIcons = ['🔥', '🏭', '🚗', '🛢️', '🗑️'];
+
+    window.startGame = function() {
+        gameScore = 0; gameTimeLeft = 30;
+        document.getElementById('gameScore').textContent = gameScore;
+        document.getElementById('gameTime').textContent = gameTimeLeft;
+        const area = document.getElementById('gameArea');
+        area.querySelectorAll('.game-item').forEach(el => el.remove());
+        const oldOverlay = document.getElementById('gameOverlay');
+        if (oldOverlay) oldOverlay.remove();
+
+        clearInterval(gameTickInterval); clearInterval(gameSpawnInterval);
+        gameSpawnInterval = setInterval(spawnGameItem, 650);
+        gameTickInterval = setInterval(() => {
+            gameTimeLeft--;
+            document.getElementById('gameTime').textContent = gameTimeLeft;
+            if (gameTimeLeft <= 0) endGame();
+        }, 1000);
+    }
+
+    function spawnGameItem() {
+        const area = document.getElementById('gameArea');
+        if (!area) return;
+        const item = document.createElement('div');
+        item.className = 'game-item';
+        item.textContent = gameIcons[Math.floor(Math.random() * gameIcons.length)];
+        item.style.left = (Math.random() * 88) + '%';
+        item.style.animation = `fallDown ${3 + Math.random() * 1.5}s linear forwards`;
+        item.onclick = () => {
+            gameScore++;
+            document.getElementById('gameScore').textContent = gameScore;
+            item.remove();
+        };
+        item.addEventListener('animationend', () => item.remove());
+        area.appendChild(item);
+    }
+
+    function endGame() {
+        clearInterval(gameTickInterval); clearInterval(gameSpawnInterval);
+        const area = document.getElementById('gameArea');
+        area.querySelectorAll('.game-item').forEach(el => el.remove());
+        let msg, emoji;
+        if (gameScore >= 20) { msg = "Você é um herói do planeta!"; emoji = "🌍🏆"; }
+        else if (gameScore >= 10) { msg = "Muito bem, o ar já está mais limpo!"; emoji = "🌱👍"; }
+        else { msg = "Continue tentando, o planeta precisa de você!"; emoji = "💪🌎"; }
+        const overlay = document.createElement('div');
+        overlay.className = 'game-overlay';
+        overlay.id = 'gameOverlay';
+        overlay.innerHTML = `<div><h3>${emoji} Fim de jogo!</h3><p>Você "despoluiu" <strong style="color:var(--green);">${gameScore}</strong> vezes.<br>${msg}</p><button class="btn" onclick="startGame()">Jogar de novo <i class="fas fa-redo"></i></button></div>`;
+        area.appendChild(overlay);
+        if (gameScore >= 15 && window.confetti) {
+            confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 }, colors: ['#2ecc71', '#3498db', '#e67e22'] });
+        }
+    }
+
+    const backTopBtn = document.getElementById('back-top');
+    window.addEventListener('scroll', () => {
+        if(window.scrollY > 300) backTopBtn.classList.add('show');
+        else backTopBtn.classList.remove('show');
+    });
+    backTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+
+</body>
+</html>
